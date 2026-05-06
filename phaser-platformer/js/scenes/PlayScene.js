@@ -26,8 +26,9 @@ const PHYSICS = {
   DOUBLE_JUMP_POWER: 460,
   FRICTION_AIR: 0.92,
   FRICTION_GROUND: 0.78,
-  THROW_VEL_X: 420,
-  THROW_VEL_Y: -180
+  THROW_VEL_X: 600,           // Faster horizontal — was 420, plopped before reaching anything
+  THROW_VEL_Y: -260,          // Stronger initial up-kick — was -180
+  THROW_GRAVITY: 600          // Reduced gravity for projectiles only — gives a light arc instead of a sharp drop
 };
 
 const GAME_W = 960;
@@ -571,7 +572,19 @@ class PlayScene extends Phaser.Scene {
         'projectile'
       );
       proj.setVelocity(dir * PHYSICS.THROW_VEL_X, PHYSICS.THROW_VEL_Y);
+      // Per-projectile gravity (lighter than world gravity, so it floats in a light arc
+      // instead of plummeting). Override is necessary because world gravity is tuned
+      // for the player, who needs snappy fall behavior.
+      proj.body.setAllowGravity(false);
+      proj.body.setGravityY(PHYSICS.THROW_GRAVITY);
       proj.body.setAllowGravity(true);
+      // Visual: rotate projectile while flying for a satisfying spin
+      this.tweens.add({
+        targets: proj,
+        angle: dir * 360,
+        duration: 500,
+        repeat: -1
+      });
       this.projectiles.add(proj);
       // Auto-destroy after 2 seconds
       this.time.delayedCall(2000, () => { if (proj.active) proj.destroy(); });
